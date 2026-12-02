@@ -1,17 +1,23 @@
 # CI für das MCP-Bundle „JanuaPort Admin" (claude-desktop-admin/,
 # JanuaPort/januaport#888): Abhängigkeiten aus dem Lockfile, Audit der
 # Laufzeit-Abhängigkeiten als roter Schritt, Tests, und ein Probe-Pack.
+# Die Auslöser nennen auch claude-desktop/: Der Kern ist dort byte-gleich, und
+# nur die Tests von claude-desktop/ vergleichen beide Kerne (#1609).
 name: claude-desktop-admin
 
 on:
   push:
     paths:
       - 'claude-desktop-admin/**'
+      - 'claude-desktop/**'
       - '.github/workflows/claude-desktop-admin.yml'
+      - '.github/workflows/claude-desktop.yml'
   pull_request:
     paths:
       - 'claude-desktop-admin/**'
+      - 'claude-desktop/**'
       - '.github/workflows/claude-desktop-admin.yml'
+      - '.github/workflows/claude-desktop.yml'
   workflow_dispatch:
 
 permissions:
