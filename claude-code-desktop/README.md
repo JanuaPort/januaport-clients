@@ -132,6 +132,14 @@ die Darstellung von 404/405 in Claude Code ist **ungetestet**):
   lokale stdio-Server eintragen, keine entfernten HTTP-Server. Eine
   stdio-Brücke (z. B. `mcp-remote`) wäre ein Drittprogramm auf Ihrem Rechner, das
   Ihren Token hält. Sie ist hier nicht belegt und wird nicht empfohlen.
+- **Claude Desktop, lokales MCP-Bundle „JanuaPort“ (ohne SSO):** Ein eigenes
+  Bundle, [`claude-desktop/`](../claude-desktop/), läuft lokal auf Ihrem Rechner
+  und verbindet sich mit `/mcp` oder `/mcp/v/<sicht>` über einen persönlichen
+  Token, ohne OAuth. Es ist **gebaut, aber nicht belegt**: Es gibt noch kein
+  veröffentlichtes Release und keinen Ein-Klick gegen eine echte Anlage. **Die
+  Sicht filtert nur, was der Client sieht, sie ist keine Rechtegrenze.** Die Grenze
+  sind die Rechte des Tokens; nehmen Sie den kleinsten Token, der reicht. Wer nur
+  eine Teamsicht braucht, nimmt einen Team-Token, keinen breiteren.
 - **Jeder Token zählt als Zugang.** Ein Token pro Person oder Automatisierung;
   einen Token zu teilen verwischt die Audit-Identität.
 - **Es bestätigt niemand.** Schreibende Werkzeuge führt Claude Code nach der
@@ -151,6 +159,7 @@ die Darstellung von 404/405 in Claude Code ist **ungetestet**):
 | Skill `januaport-bauer` | **ungetestet** |
 | Claude Desktop, eigener Konnektor | siehe claude.ai-Weg |
 | Claude Desktop, stdio-Brücke | nicht belegt, nicht empfohlen |
+| Claude Desktop, MCP-Bundle „JanuaPort“ | gebaut, nicht belegt (siehe [`claude-desktop/`](../claude-desktop/)) |
 | Claude Code, SSO mit Client-ID | nicht belegt |
 
 Der Beleg lief mit Claude Code 2.1.280 gegen eine JanuaPort-Anlage 0.62.0 über

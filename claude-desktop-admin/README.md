@@ -225,8 +225,11 @@ ausgelösten Abbruch.
 ## Grenzen
 
 - Nur der Admin-MCP (`/admin/mcp`). Für die normalen Werkzeuge auf `/mcp` gibt
-  es die Wege in [`claude-code-desktop/`](../claude-code-desktop/) und
-  [`claude-ai/`](../claude-ai/).
+  es das Schwesterbundle [„JanuaPort“](../claude-desktop/README.md) (Claude
+  Desktop ohne SSO, mit persönlichem Token) und die Wege in
+  [`claude-code-desktop/`](../claude-code-desktop/) und [`claude-ai/`](../claude-ai/).
+- Nur `https://`, auch für `localhost`: Die Ausnahme für Loopback im
+  Schwesterbundle gilt hier nicht.
 - Kein Fingerabdruck-Pinning: Die Wurzel-CA-Datei ist die Vertrauensgrenze.
 - Keine eigene Signatur, kein Eintrag in einem öffentlichen
   Erweiterungsverzeichnis.

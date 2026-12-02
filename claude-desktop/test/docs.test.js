@@ -8,7 +8,9 @@ import { join, dirname } from 'node:path';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const repo = join(root, '..');
+// Markdown bricht Zeilen um; der Satz zählt über Zeilenumbrüche hinweg.
 const read = (...parts) => readFileSync(join(repo, ...parts), 'utf8');
+const flat = (text) => text.replace(/\s+/g, ' ');
 
 const viewSentence = 'Die Sicht filtert nur, was der Client sieht, sie ist keine Rechtegrenze';
 const smallestToken = /kleinsten Token, der reicht/;
@@ -21,13 +23,13 @@ const docs = [
 
 for (const d of docs) {
   test(`L4: ${d.name} nennt die Sicht-Grenze im Wortlaut`, () => {
-    assert.ok(d.text().includes(viewSentence), `Satz fehlt in ${d.name}`);
+    assert.ok(flat(d.text()).includes(viewSentence), `Satz fehlt in ${d.name}`);
   });
 }
 
 for (const d of docs.filter((x) => x.name !== 'Manifest')) {
   test(`L4: ${d.name} empfiehlt den kleinsten Token`, () => {
-    assert.match(d.text(), smallestToken);
+    assert.match(flat(d.text()), smallestToken);
   });
 }
 
