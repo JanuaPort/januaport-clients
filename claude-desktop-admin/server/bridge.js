@@ -2,10 +2,33 @@
 // übersetzen. Kein Zustand, keine Ein- und Ausgabe; die Verdrahtung macht
 // index.js.
 import { StreamableHTTPError } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
+import { profile } from './profile.js';
 
-const ADMIN_PATH = '/admin/mcp';
+// L1: exakter Vergleich mit dem normalisierten Hostnamen, nie mit dem Rohtext.
+// `localhost.` (Punkt am Ende) und IPv4-in-IPv6 gehören bewusst nicht dazu.
+const LOOPBACK_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]']);
+const VIEW_PATTERN = /^[a-z0-9][a-z0-9_-]{0,62}$/;
 
-export function parseAddress(raw) {
+// Claude Desktop ersetzt ein leer gelassenes optionales Feld nicht, sondern
+// lässt den Platzhalter stehen (Referenz-Implementierung in mcpb, Stand 09/2026).
+function unsetToUndefined(value) {
+  if (!value || value.trim() === '' || /^\$\{user_config\.[^}]*\}$/.test(value.trim())) return undefined;
+  return value;
+}
+
+export function caFileFromEnv(value) {
+  return unsetToUndefined(value);
+}
+
+// Ohne viewPathPrefix im Profil gibt es keine Sicht; dann zählt nur profile.path.
+export function endpointPath(view) {
+  const name = unsetToUndefined(view)?.trim();
+  if (name === undefined || !profile.viewPathPrefix) return profile.path;
+  if (!VIEW_PATTERN.test(name)) throw new Error(profile.texts.viewInvalid);
+  return `${profile.viewPathPrefix}${name}`;
+}
+
+export function parseAddress(raw, view) {
   const text = (raw ?? '').trim();
   if (text === '') {
     throw new Error('Adresse der Anlage fehlt. / Address of the installation is missing.');
@@ -16,36 +39,33 @@ export function parseAddress(raw) {
   } catch {
     throw new Error(`Adresse muss mit https:// beginnen, z. B. https://box.local. / Address must start with https://.`);
   }
-  if (url.protocol !== 'https:') {
-    throw new Error('Nur https:// ist erlaubt, z. B. https://box.local. / Only https:// is allowed.');
+  const loopbackHttp = profile.allowLoopbackHttp === true && url.protocol === 'http:' && LOOPBACK_HOSTS.has(url.hostname);
+  if (url.protocol !== 'https:' && !loopbackHttp) {
+    const loopbackHint = profile.allowLoopbackHttp === true
+      ? ' http:// gilt nur für localhost, 127.0.0.1 und [::1]. / http:// is only accepted for localhost, 127.0.0.1 and [::1].'
+      : '';
+    throw new Error(`Nur https:// ist erlaubt, z. B. https://box.local. / Only https:// is allowed.${loopbackHint}`);
   }
   if (url.username || url.password) {
-    throw new Error('Keine Zugangsdaten in der Adresse; der Admin-Token gehört in sein eigenes Feld. / No credentials in the address.');
+    throw new Error(profile.texts.credentialsInAddress);
   }
   if (url.pathname !== '/' || url.search || url.hash || /[?#]/.test(text)) {
-    throw new Error(`Nur die Basisadresse ohne Pfad oder Query angeben, z. B. https://box.local; ${ADMIN_PATH} hängt die Brücke selbst an. / Base address only, no path or query.`);
+    throw new Error(`Nur die Basisadresse ohne Pfad oder Query angeben, z. B. https://box.local; ${profile.path} hängt die Brücke selbst an. / Base address only, no path or query.`);
   }
-  return `${url.origin}${ADMIN_PATH}`;
+  return `${url.origin}${endpointPath(view)}`;
 }
 
 export function authHeaders(token) {
   if (typeof token !== 'string' || token.trim() === '' || /[\r\n]/.test(token)) {
-    throw new Error('Admin-Token fehlt oder ist ungültig. / Admin token missing or invalid.');
+    throw new Error(profile.texts.tokenInvalid);
   }
   if (/[^\u0000-\u00ff]/.test(token)) {
-    throw new Error('Admin-Token enthält Zeichen außerhalb von Latin-1. Kopieren Sie nur den ausgegebenen Token. / Admin token contains characters outside Latin-1; copy only the issued token.');
+    throw new Error(profile.texts.tokenLatin1);
   }
   if (/^Bearer\s/i.test(token.trim())) {
-    throw new Error('Admin-Token ohne „Bearer " eintragen. / Enter the admin token without the "Bearer " prefix.');
+    throw new Error(profile.texts.tokenBearer);
   }
   return { Authorization: `Bearer ${token.trim()}` };
-}
-
-// Claude Desktop ersetzt ein leer gelassenes optionales Feld nicht, sondern
-// lässt den Platzhalter stehen (Referenz-Implementierung in mcpb, Stand 09/2026).
-export function caFileFromEnv(value) {
-  if (!value || value.trim() === '' || /^\$\{user_config\.[^}]*\}$/.test(value.trim())) return undefined;
-  return value;
 }
 
 export function redact(text, secret) {
@@ -53,8 +73,8 @@ export function redact(text, secret) {
   return String(text).split(secret).join('***');
 }
 
-// K1: Die Brücke folgt keiner Umleitung; sonst ginge der Admin-Token an eine
-// Adresse, die der Admin nicht eingetragen hat.
+// K1: Die Brücke folgt keiner Umleitung; sonst ginge der Token an eine
+// Adresse, die der Mensch nicht eingetragen hat.
 export function noRedirectFetch(url, init, baseFetch = fetch) {
   return baseFetch(url, { ...init, redirect: 'error' });
 }
@@ -92,10 +112,11 @@ export function describeError(err, ctx = {}) {
   const chain = causes(err);
   const status = chain.find((e) => e instanceof StreamableHTTPError)?.code;
   if (status === 401) {
-    return 'Admin-Token falsch oder abgelaufen (Admin-Tokens haben ein Ablaufdatum). Neuen Token ausstellen: jnpt admin-token create --expires 720h --label <name>. / Admin token wrong or expired.';
+    return profile.texts.unauthorized;
   }
   if (status === 404) {
-    return 'Unter dieser Adresse gibt es keinen Admin-MCP. Ist das die öffentliche Adresse? Dort ist der Admin-MCP absichtlich nicht erreichbar; nehmen Sie die Adresse im lokalen Netz. / No admin MCP at this address.';
+    const named = profile.texts.notFoundView;
+    return ctx.view && named ? named.replace('{view}', ctx.view) : profile.texts.notFound;
   }
   const tls = chain.find((e) => TLS_CODES.has(e.code));
   if (tls) return certMessage(tls.code, ctx);
