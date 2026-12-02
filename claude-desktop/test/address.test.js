@@ -121,6 +121,6 @@ for (const c of badViews) {
 }
 
 test('Die Sichtmeldung wiederholt die Eingabe nicht', () => {
-  const secret = 'jnpt_geheim_im_falschen_feld';
+  const secret = 'jnpt_Geheim_im_falschen_Feld';
   assert.throws(() => parseAddress('https://box.local', secret), (err) => !err.message.includes(secret) && /Sicht/.test(err.message));
 });

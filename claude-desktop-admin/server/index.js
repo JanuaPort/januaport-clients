@@ -8,7 +8,7 @@ import { readFileSync } from 'node:fs';
 import tls from 'node:tls';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
-import { parseAddress, authHeaders, caFileFromEnv, describeError, noRedirectFetch, redact } from './bridge.js';
+import { parseAddress, authHeaders, caFileFromEnv, viewFromEnv, describeError, noRedirectFetch, redact } from './bridge.js';
 import { profile } from './profile.js';
 
 const rawToken = process.env[profile.env.token];
@@ -59,7 +59,7 @@ function configure() {
         process.execArgv.some(isEnvProxyFlag)) {
       throw new Error('Start verweigert: Env-Proxy aktiviert; die Anlage muss direkt erreichbar sein. Entfernen Sie NODE_USE_ENV_PROXY=1 sowie --use-env-proxy aus NODE_OPTIONS und den Node-Startargumenten. / Startup refused: remove NODE_USE_ENV_PROXY=1 and --use-env-proxy from NODE_OPTIONS and Node startup arguments; connect directly to the installation.');
     }
-    const view = profile.env.view ? process.env[profile.env.view] : undefined;
+    const view = viewFromEnv(profile.env.view ? process.env[profile.env.view] : undefined);
     const endpoint = parseAddress(process.env[profile.env.address], view);
     const headers = authHeaders(rawToken);
     const caFile = caFileFromEnv(process.env.NODE_EXTRA_CA_CERTS);

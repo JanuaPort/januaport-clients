@@ -20,9 +20,14 @@ export function caFileFromEnv(value) {
   return unsetToUndefined(value);
 }
 
+// Der Name der Sicht ohne Leerraum, oder undefined, wenn das Feld leer blieb.
+export function viewFromEnv(value) {
+  return unsetToUndefined(value)?.trim();
+}
+
 // Ohne viewPathPrefix im Profil gibt es keine Sicht; dann zählt nur profile.path.
 export function endpointPath(view) {
-  const name = unsetToUndefined(view)?.trim();
+  const name = viewFromEnv(view);
   if (name === undefined || !profile.viewPathPrefix) return profile.path;
   if (!VIEW_PATTERN.test(name)) throw new Error(profile.texts.viewInvalid);
   return `${profile.viewPathPrefix}${name}`;
@@ -116,7 +121,7 @@ export function describeError(err, ctx = {}) {
   }
   if (status === 404) {
     const named = profile.texts.notFoundView;
-    return ctx.view && named ? named.replace('{view}', ctx.view) : profile.texts.notFound;
+    return ctx.view && named ? named.replaceAll('{view}', () => ctx.view) : profile.texts.notFound;
   }
   const tls = chain.find((e) => TLS_CODES.has(e.code));
   if (tls) return certMessage(tls.code, ctx);
