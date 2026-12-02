@@ -10,8 +10,9 @@ Anlage selbst; das Bundle bringt keine eigenen Werkzeuge mit.
 für dieses Bundle. Ihr Rechner muss die Anlage direkt erreichen (LAN, VPN,
 Tailnet). Die öffentliche Adresse der Anlage funktioniert absichtlich nicht.
 
-**Status:** siehe [unten](#status). Kurz: gebaut und gegen eine Wegwerf-Anlage
-belegt; der Ein-Klick in Claude Desktop ist noch nicht belegt.
+**Status:** siehe [unten](#status). Kurz: gebaut, gegen eine Wegwerf-Anlage
+belegt und als Ein-Klick in Claude Desktop unter macOS belegt (02.10.2026); der
+Windows-Klick entfällt per PO-Entscheid.
 
 ## Wie es funktioniert
 
@@ -245,8 +246,8 @@ ausgelösten Abbruch.
 |---|---|
 | Brücke, Manifest, Tests | **Gebaut.** Tabellentests mit `node:test`; die Brücke läuft dabei als eigener Prozess gegen einen lokalen HTTPS-Testserver mit zur Laufzeit erzeugter Test-CA: passende, fehlende, falsche, unlesbare und PEM-lose CA, CA-Pfad erst nach Node-Start, Env-Proxy-Einschaltwege und Gegenproben, TLS-Abschaltung in der Umgebung, ungültige Token, 401, 404, 502 mit geschwärztem Antworttext, Umleitung, Benachrichtigungsfehler und sauberes Beenden; Token in keiner Ausgabezeile. |
 | Gepacktes Bundle gegen eine Anlage | **Belegt** am 25.09.2026 unter Windows gegen eine Wegwerf-Anlage in Docker (jnpt hinter Caddy mit `tls internal`), ohne Claude Desktop: `initialize`, `tools/list` und `admin_list_catalog` liefen durch, der Aufruf stand im Audit unter dem Label des Admin-Tokens. Mit falscher und ohne CA-Datei scheiterte die Verbindung mit der Zertifikatsmeldung. |
-| Ein-Klick in Claude Desktop, Windows | **Nicht belegt.** |
-| Ein-Klick in Claude Desktop, macOS | **Nicht belegt.** |
+| Ein-Klick in Claude Desktop, Windows | **Entfallen.** PO-Entscheid vom 03.10.2026: Der Mac-Beleg genügt, beide Plattformen beruhen auf derselben Claude-Desktop-App. Nicht belegt. |
+| Ein-Klick in Claude Desktop, macOS | **Belegt** am 02.10.2026 mit Bundle 0.1.0 (Release `claude-desktop-admin/v0.1.0`) in Claude Desktop auf macOS gegen die Showcase-Anlage über das Tailnet (öffentlich vertrauenswürdiges Zertifikat, CA-Feld leer): Erweiterung installiert und aktiv, die Integrationen der Anlage gelistet, der Aufruf stand im Audit unter dem Label des Admin-Tokens. Die Test-Tokens sind widerrufen (03.10.2026). |
 | Umgang von Claude Desktop mit dem unsignierten Bundle | **Nicht beobachtet.** |
 | Token im Schlüsselbund statt in einer Datei | **Nicht nachgeprüft.** |
 
