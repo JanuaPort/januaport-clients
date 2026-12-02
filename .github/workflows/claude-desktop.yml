@@ -1,0 +1,63 @@
+# CI für das MCP-Bundle „JanuaPort" (claude-desktop/, JanuaPort/januaport#1609):
+# Abhängigkeiten aus dem Lockfile, Audit der Laufzeit-Abhängigkeiten als roter
+# Schritt, Tests inklusive Paritätstest gegen claude-desktop-admin/, und ein
+# Probe-Pack. Die Auslöser nennen beide Ordner: Ändert jemand nur einen der
+# beiden Kerne, muss dieser Lauf rot werden.
+name: claude-desktop
+
+on:
+  push:
+    paths:
+      - 'claude-desktop-admin/**'
+      - 'claude-desktop/**'
+      - '.github/workflows/claude-desktop-admin.yml'
+      - '.github/workflows/claude-desktop.yml'
+  pull_request:
+    paths:
+      - 'claude-desktop-admin/**'
+      - 'claude-desktop/**'
+      - '.github/workflows/claude-desktop-admin.yml'
+      - '.github/workflows/claude-desktop.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # 22 = bisherige CI-Version; 24 = Node von Claude Desktop. Proxy-Flag-
+        # und CA-im-Code-Tests laufen erst ab 22.19/22.21 bzw. 24.5 (#1494).
+        node: [22, 24]
+    defaults:
+      run:
+        working-directory: claude-desktop
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: ${{ matrix.node }}
+
+      - name: Abhängigkeiten aus dem Lockfile
+        run: npm ci --ignore-scripts
+
+      - name: Audit der Laufzeit-Abhängigkeiten
+        run: npm audit --omit=dev --audit-level=moderate
+
+      - name: Tests
+        run: npm test
+
+      - name: Manifest prüfen und Probe-Pack
+        run: |
+          staging="$RUNNER_TEMP/januaport-bundle"
+          mkdir -p "$staging"
+          cp manifest.json package.json package-lock.json .mcpbignore "$staging/"
+          cp -R server "$staging/server"
+          npm ci --prefix "$staging" --omit=dev --ignore-scripts
+          node_modules/.bin/mcpb validate "$staging/manifest.json"
+          node_modules/.bin/mcpb pack "$staging" probe.mcpb
+          sha256sum probe.mcpb

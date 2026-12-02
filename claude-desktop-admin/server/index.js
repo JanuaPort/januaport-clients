@@ -1,18 +1,21 @@
 #!/usr/bin/env node
-// JanuaPort Admin für Claude Desktop: reicht MCP-Nachrichten 1:1 von stdio an
-// <Adresse>/admin/mcp (Streamable HTTP, Bearer-Admin-Token) durch und zurück.
-// stdout gehört allein dem JSON-RPC-Strom; Logs gehen auf stderr, nie mit Token.
+// JanuaPort für Claude Desktop: reicht MCP-Nachrichten 1:1 von stdio an den
+// Endpunkt aus profile.js (Streamable HTTP, Bearer-Token) durch und zurück.
+// Dieselbe Datei liegt byte-gleich in beiden Bundles; alles Bundle-Spezifische
+// steht in profile.js. stdout gehört allein dem JSON-RPC-Strom; Logs gehen auf
+// stderr, nie mit Token.
 import { readFileSync } from 'node:fs';
 import tls from 'node:tls';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
-import { parseAddress, authHeaders, caFileFromEnv, describeError, noRedirectFetch, redact } from './bridge.js';
+import { parseAddress, authHeaders, caFileFromEnv, viewFromEnv, describeError, noRedirectFetch, redact } from './bridge.js';
+import { profile } from './profile.js';
 
-const rawToken = process.env.JNPT_ADMIN_TOKEN;
+const rawToken = process.env[profile.env.token];
 const token = rawToken?.trim();
 
 function log(line) {
-  process.stderr.write(`[januaport-admin] ${redact(line, token)}\n`);
+  process.stderr.write(`[${profile.logPrefix}] ${redact(line, token)}\n`);
 }
 
 // NODE_OPTIONS ist laut Node-CLI-Doku eine durch Leerzeichen getrennte Liste
@@ -56,7 +59,8 @@ function configure() {
         process.execArgv.some(isEnvProxyFlag)) {
       throw new Error('Start verweigert: Env-Proxy aktiviert; die Anlage muss direkt erreichbar sein. Entfernen Sie NODE_USE_ENV_PROXY=1 sowie --use-env-proxy aus NODE_OPTIONS und den Node-Startargumenten. / Startup refused: remove NODE_USE_ENV_PROXY=1 and --use-env-proxy from NODE_OPTIONS and Node startup arguments; connect directly to the installation.');
     }
-    const endpoint = parseAddress(process.env.JNPT_ADMIN_ADDRESS);
+    const view = viewFromEnv(profile.env.view ? process.env[profile.env.view] : undefined);
+    const endpoint = parseAddress(process.env[profile.env.address], view);
     const headers = authHeaders(rawToken);
     const caFile = caFileFromEnv(process.env.NODE_EXTRA_CA_CERTS);
     if (caFile) {
@@ -80,7 +84,7 @@ function configure() {
         tls.setDefaultCACertificates([...tls.getCACertificates('default'), ...certs]);
       }
     }
-    return { endpoint, headers, ctx: { caFile, token } };
+    return { endpoint, headers, ctx: { caFile, token, view } };
   } catch (err) {
     log(err.message);
     process.exit(2);
